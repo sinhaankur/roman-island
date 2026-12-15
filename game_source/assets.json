@@ -1,0 +1,16 @@
+{
+ "plate": "/_blob/c8ca7d52ef429041af81fb0a2f4a6620",
+ "depth": "/_blob/4943415c9ce027f9d3ff122f224a5617",
+ "later": "/_blob/635bf062051e1f60294d40b2adb03568",
+ "laterDepth": "/_blob/5703f45fc6c4a84ca27179dbbe1e4837",
+ "sprites": "/_blob/802b038e6d0984b08bc631b920b98d63",
+ "sprites_json": "/home/claude/roman/src/roma/people.json",
+ "planets": [
+  "/_blob/a9c593788216868df16d213d112d2b53",
+  "/_blob/d0171e00a5be26755cb95d79e1443551",
+  "/_blob/a516a293c24973be22c92d2b7431accc",
+  "/_blob/bff79857d2b1c2a328a457358ba3afe5",
+  "/_blob/f421393fd94b19e12c223b2e21dee23c",
+  "/_blob/6a1d395395f9eda4239a3ac1aff194f1"
+ ]
+}

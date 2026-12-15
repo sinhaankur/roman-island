@@ -1,0 +1,76 @@
+{
+ "pigments (Palette board)": {
+  "Creta chalk white": "#EFE9DC",
+  "Cerussa lead white": "#F6F3EC",
+  "Sil yellow ochre": "#C9963F",
+  "Auripigmentum orpiment": "#E0B13A",
+  "Sandaraca orange-red": "#D27A2C",
+  "Minium cinnabar red": "#C2412D",
+  "Rubrica red ochre": "#8E3B2A",
+  "Purpurissum purple": "#6B2D5C",
+  "Caeruleum Egyptian blue": "#2F5FA5",
+  "Chrysocolla malachite": "#3F8F6B",
+  "Creta viridis green earth": "#7C8B5A",
+  "Atramentum carbon black": "#1A1614"
+ },
+ "stone and metal": {
+  "Luna marble": "#EDEAE3",
+  "Travertine": "#D8CBB0",
+  "Tufa": "#A8977A",
+  "Giallo antico": "#D4A65A",
+  "Porphyry": "#6E2B3A",
+  "Verde antico": "#3F5E4A",
+  "Terracotta roof": "#C8714A",
+  "Bronze": "#A8743A"
+ },
+ "clay world": {
+  "grass": "#9DB463",
+  "grass dark": "#8FA95A",
+  "earth path": "#D2C29A",
+  "paving": "#DDD2B8",
+  "sea": "#5F9EA6",
+  "water": "#6AA0AA",
+  "cypress": "#4F6C47",
+  "olive leaves": "#7D8F58",
+  "wood": "#8A6448",
+  "island strata": [
+   "#A8794F",
+   "#96693F",
+   "#B88A5C",
+   "#8A5F3A",
+   "#7A5234"
+  ],
+  "sky": [
+   "#F4E7D3",
+   "#D6E3DC",
+   "#6F9F9B"
+  ]
+ },
+ "skin and hair": {
+  "skin": [
+   "#E8B894",
+   "#E0B18C",
+   "#D6A078",
+   "#C68B5E",
+   "#A8714A"
+  ],
+  "hair": [
+   "#1F1712",
+   "#2A1F18",
+   "#3A2A20",
+   "#4A3A2E",
+   "#5A3A28",
+   "#8A5A38",
+   "#8A8A86",
+   "#F3EEE2"
+  ]
+ },
+ "levels (UI accent per era)": {
+  "I Ancestral custom": "#B5623D",
+  "II First contact": "#D4A65A",
+  "III Philosophy in Latin": "#C2412D",
+  "IV Peace of Rome": "#2F5FA5",
+  "V Crisis": "#6E2B3A",
+  "VI Faith and reason": "#6B2D5C"
+ }
+}
