@@ -288,6 +288,7 @@ precision highp float; in float vA; uniform vec4 uCol; out vec4 o; void main() {
       // soft round shadows under figures and the walk ring
       this.dotVao = gl.createVertexArray(); gl.bindVertexArray(this.dotVao); gl.bindAttribLocation(this.progDot.p, 0, 'aPos'); gl.bindAttribLocation(this.progDot.p, 1, 'aA'); gl.linkProgram(this.progDot.p); this.progDot = this.relink(this.progDot);
       this.dotBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.dotBuf); gl.bufferData(gl.ARRAY_BUFFER, 4 * 4 * 2000 * 3, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 16, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 16, 12); gl.bindVertexArray(null);
+      this._dotScratch = new Float32Array(4 * 2000 * 3); this._sprScratch = new Float32Array(6 * 6 * 400);
       // shadow map
       this.SM = 2048; this.shTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.shTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, this.SM, this.SM);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -356,9 +357,10 @@ precision highp float; in float vA; uniform vec4 uCol; out vec4 o; void main() {
       for (const o of sprites) { if (o.fly || o.sign) continue; disc(o.x, o.y, o.z, o.shadowR || 0.26, 0.32 * (1 - night * 0.5), false); }
       gl.useProgram(this.progDot.p); gl.uniformMatrix4fv(this.progDot.u.uVP, false, this.VP); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.bindVertexArray(this.dotVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.dotBuf);
-      if (A.length) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(A.slice(0, 4 * 4 * 2000 * 3))); gl.uniform4fv(this.progDot.u.uCol, [0.17, 0.13, 0.1, 1]); gl.drawArrays(gl.TRIANGLES, 0, Math.min(A.length / 4, 2000 * 3)); }
-      const B = A.length = 0; if (env.ring) { disc(env.ring[0], env.ring[1], env.ring[2], 0.38, 0.9, true); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(A)); gl.uniform4fv(this.progDot.u.uCol, [0.85, 0.29, 0.22, 1]); gl.drawArrays(gl.TRIANGLES, 0, A.length / 4); }
-      if (env.goal) { A.length = 0; disc(env.goal[0], env.goal[1], env.goal[2], 0.3, 0.9, true); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(A)); gl.uniform4fv(this.progDot.u.uCol, [0.85, 0.29, 0.22, 1]); gl.drawArrays(gl.TRIANGLES, 0, A.length / 4); }
+      const sc = this._dotScratch, upload = (len) => { for (let i = 0; i < len; i++) sc[i] = A[i]; gl.bufferSubData(gl.ARRAY_BUFFER, 0, sc.subarray(0, len)); };
+      if (A.length) { const len = Math.min(A.length, sc.length); upload(len); gl.uniform4fv(this.progDot.u.uCol, [0.17, 0.13, 0.1, 1]); gl.drawArrays(gl.TRIANGLES, 0, Math.min(A.length / 4, 2000 * 3)); }
+      A.length = 0; if (env.ring) { disc(env.ring[0], env.ring[1], env.ring[2], 0.38, 0.9, true); upload(A.length); gl.uniform4fv(this.progDot.u.uCol, [0.85, 0.29, 0.22, 1]); gl.drawArrays(gl.TRIANGLES, 0, A.length / 4); }
+      if (env.goal) { A.length = 0; disc(env.goal[0], env.goal[1], env.goal[2], 0.3, 0.9, true); upload(A.length); gl.uniform4fv(this.progDot.u.uCol, [0.85, 0.29, 0.22, 1]); gl.drawArrays(gl.TRIANGLES, 0, A.length / 4); }
       gl.depthMask(true); gl.disable(gl.BLEND);
     }
     drawSprites(sprites, fog, fogD, night) {
@@ -374,7 +376,7 @@ precision highp float; in float vA; uniform vec4 uCol; out vec4 o; void main() {
         o.bb = [Math.min(...pts.map(q => q[0])), Math.min(...pts.map(q => q[1])), Math.max(...pts.map(q => q[0])), Math.max(...pts.map(q => q[1]))]; out.push(o); }
       if (!A.length) return; const n = Math.min(A.length / 6, 400 * 6);
       gl.useProgram(this.progSpr.p); const u = this.progSpr.u; gl.uniformMatrix4fv(u.uVP, false, this.VP); gl.uniform3fv(u.uCam, this.eye); gl.uniform3fv(u.uFogCol, fog); gl.uniform1f(u.uFog, fogD); gl.uniform1f(u.uNight, night);
-      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.sprTex); gl.uniform1i(u.uTex, 2); gl.bindVertexArray(this.sprVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.sprBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(A.slice(0, n * 6))); gl.uniform1f(u.uXray, 0); gl.drawArrays(gl.TRIANGLES, 0, n);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.sprTex); gl.uniform1i(u.uTex, 2); gl.bindVertexArray(this.sprVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.sprBuf); { const sc = this._sprScratch, len = Math.min(n * 6, sc.length); for (let i = 0; i < len; i++) sc[i] = A[i]; gl.bufferSubData(gl.ARRAY_BUFFER, 0, sc.subarray(0, len)); } gl.uniform1f(u.uXray, 0); gl.drawArrays(gl.TRIANGLES, 0, n);
       // the player, seen through walls: drawn again only where something stands in front of him
       if (meOff >= 0 && meOff + 6 <= n) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.GREATER); gl.depthMask(false); gl.uniform1f(u.uXray, 1); gl.drawArrays(gl.TRIANGLES, meOff, 6); gl.depthFunc(gl.LESS); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(u.uXray, 0); }
     }
