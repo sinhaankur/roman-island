@@ -747,13 +747,29 @@ class Component extends DCLogic {
     for (const i of order) if (!d.used[i]) ch.push({ t: R.moves[i].t, go: () => this.debMove(i) });
     const n = Object.keys(d.used).length; if (n) ch.push({ t: d.r + 1 < d.D.rounds.length ? 'Next point →' : 'Sum up →', coral: true, go: () => this.debNext() });
     ch.push({ t: 'Stop the debate', go: () => { this.deb = null; this.closeDlg(); } }); return ch; }
-  debMove(i) { const d = this.deb, m = d.D.rounds[d.r].moves[i]; d.used[i] = 1; d.pts += m.u; if (m.u) this.chime(1);
-    const tag = m.k === 'ask' ? '✔ A fair question: it makes them give reasons. +2' : m.k === 'counter' ? '✔ A real objection: it tests the claim. +2' : '✘ Weak move: ' + (m.f || 'it attacks the person, not the argument') + '.';
+  debMove(i) { const d = this.deb, m = d.D.rounds[d.r].moves[i]; d.used[i] = 1;
+    // Spotting a fallacy is a skill: name it and give a point for learning to see it,
+    // rather than scoring it as a plain failure. Questions and objections still score highest.
+    const learn = m.k === 'fallacy' ? 1 : 0; const gain = (m.u || 0) + learn; d.pts += gain; if (gain) this.chime(1);
+    if (m.k === 'fallacy') { d.spotted = (d.spotted || 0) + 1; }
+    const fn = m.fn || this.fallacyName(m.f);
+    const tag = m.k === 'ask' ? '✔ A fair question — it makes them give reasons. +2'
+      : m.k === 'counter' ? '✔ A real objection — it tests the claim. +2'
+      : '⚠ A tempting trap — ' + (fn ? '<b>' + fn + '</b>: ' : '') + (m.f || 'it attacks the person, not the argument') + '. Now you can name it. +1';
     this.say(this.debName(), [m.r, tag], this.debMoves()); }
+  fallacyName(f) { f = (f || '').toLowerCase();
+    if (f.indexOf('person') >= 0 || f.indexOf('birthplace') >= 0) return 'ad hominem';
+    if (f.indexOf('counts heads') >= 0 || f.indexOf('everyone') >= 0 || f.indexOf('follow') >= 0) return 'appeal to the crowd';
+    if (f.indexOf('without giving a reason') >= 0 || f.indexOf('dismiss') >= 0) return 'bare assertion';
+    if (f.indexOf('jumps to a conclusion') >= 0 || f.indexOf('do not support') >= 0) return 'non sequitur';
+    if (f.indexOf('circle') >= 0) return 'begging the question'; return ''; }
   debNext() { const d = this.deb; d.r++; if (d.r < d.D.rounds.length) this.debRound(); else this.debEnd(); }
   debEnd() { const d = this.deb, p = d.p, sc = Math.round(d.pts / d.max * 100), best = Object.assign({}, this.state.debs || {}); best[p.id] = Math.max(best[p.id] || 0, sc); this.setState({ debs: best }); this.save({ debs: best }); this.chime(2); this.burst = { t: performance.now() };
     const v = sc >= 74 ? 'You argued like a philosopher: you asked for reasons and you tested them. (' + sc + '%)' : sc >= 45 ? 'A good debate. Next time, ask a question and raise an objection on every point. (' + sc + '%)' : 'You listened, but a debate needs questions and objections. (' + sc + '%)';
-    this.deb = null; this.say(this.short(p).toUpperCase(), [v, 'Why this made sense in its time: ' + d.D.ctx], [{ t: 'Debate again', go: () => this.debate(p) }, { t: 'Vale', coral: true, go: () => this.closeDlg() }]); }
+    const lines = [v]; const sp = d.spotted || 0;
+    if (sp) lines.push('You named ' + sp + ' fallac' + (sp === 1 ? 'y' : 'ies') + ' as ' + (sp === 1 ? 'it' : 'they') + ' came up — the quiet skill at the heart of a debate.');
+    lines.push('Why this made sense in its time: ' + d.D.ctx);
+    this.deb = null; this.say(this.short(p).toUpperCase(), lines, [{ t: 'Debate again', go: () => this.debate(p) }, { t: 'Vale', coral: true, go: () => this.closeDlg() }]); }
 
   // ---------------------------------------------------------------- the codex: eras, schools and thinkers, one level at a time
   cxOpen = (v) => { this.setState({ sheet: 'codex', cx: [v || { k: 'home' }] }); };
