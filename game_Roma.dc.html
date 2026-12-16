@@ -423,9 +423,9 @@ class Component extends DCLogic {
     this.loadMs = performance.now() - this.t0; setTimeout(() => { if (!this.dead) for (let i = 0; i < ERA.length; i++) this.loadPlanet(i); }, 4000); this.setState({ ready: true }); this.last = performance.now(); this.perfT = performance.now(); this.loop(); this.hintT = setTimeout(() => { if (!this.dead && this.state.hint) this.setState({ hint: false }); }, 12000);
   }
   resize() {
-    if (this.r3d && this.host) { const w0 = this.host.clientWidth, h0 = this.host.clientHeight; if (w0 && h0) this.r3d.resize(w0, h0, Math.min(window.devicePixelRatio || 1, 1.5)); }
+    if (this.r3d && this.host) { const w0 = this.host.clientWidth, h0 = this.host.clientHeight; if (w0 && h0) this.r3d.resize(w0, h0, Math.min(window.devicePixelRatio || 1, (matchMedia('(pointer: coarse)').matches ? 1 : 1.5))); }
     if (!this.cv || !this.host) return; const w = this.host.clientWidth, h = this.host.clientHeight; if (!w || !h) return;
-    const d = Math.min(window.devicePixelRatio || 1, 1.5); this.W = w; this.H = h; this.dpr = d;
+    const d = Math.min(window.devicePixelRatio || 1, (matchMedia('(pointer: coarse)').matches ? 1 : 1.5)); this.W = w; this.H = h; this.dpr = d;
     for (const c of [this.cv, this.fl, this.wb]) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
     this.sky = null; this.dirty = true;
   }
