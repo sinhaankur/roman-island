@@ -2,7 +2,8 @@
 # Roman streets (basalt with raised pavements), footpaths, the Forum paving, the Tiber, and soft contact shade around every building.
 import numpy as np, cv2, math, json, rome
 from skimage.graph import route_through_array
-D = np.load('/home/claude/roman/assets/out/ground_maps.npz'); HT, HF = D['ht'], D['hf']
+import os as _os0
+D = np.load(_os0.environ.get('GM', '/home/claude/roman/assets/out/ground_maps.npz')); HT, HF = D['ht'], D['hf']
 NH, HALF, CX, CZ = 1024, 20.5, rome.CX, rome.CZ
 N = 2048; S = N / (2 * HALF)                       # texture pixels per unit
 def P(x, z, n=N): return ((x - CX + HALF) / (2 * HALF) * n, (z - CZ + HALF) / (2 * HALF) * n)
@@ -88,6 +89,13 @@ def in_circus(x, z):
 hoG = cv2.resize(house.astype(np.uint8), (G, G), interpolation=cv2.INTER_NEAREST)
 obst = (hoG > 0) | (rG < rome.TW + 0.05) | (np.hypot(XG - CX, ZG - CZ) > rome.R - 0.5)
 obst |= cv2.resize(circ, (G, G), interpolation=cv2.INTER_NEAREST) > 0
+# the plots of buildings that come in later ages: no street may cross them, so nothing is ever built over a street
+ovm = np.zeros((G, G), np.uint8)
+for (x_, z_, w_, d_, yaw_) in rome.OVERLAY_SITES:
+    c_, s_ = math.cos(yaw_), math.sin(yaw_); hw_, hd_ = w_ / 2 + 0.1, d_ / 2 + 0.1
+    pts_ = [P(x_ + lx * c_ + lz * s_, z_ - lx * s_ + lz * c_, G) for lx, lz in ((-hw_, -hd_), (hw_, -hd_), (hw_, hd_), (-hw_, hd_))]
+    cv2.fillPoly(ovm, [np.array(pts_, np.float32).astype(np.int32)], 1)
+obst |= ovm > 0
 bridge = np.zeros((G, G), np.uint8)
 for (a, b) in rome.BRIDGES:
     p, q = g(*a), g(*b); v = np.array(q) - np.array(p); a2, b2 = np.array(p) - v * 0.4, np.array(q) + v * 0.4
@@ -133,8 +141,16 @@ def route2(pts, m):
     return np.array(seg)
 WID = dict(via=(0.33, 0.12), vicus=(0.24, 0.09), semita=(0.15, 0.0))
 lines = []
-for (nm, kind, pts) in STREETS:
-    hw, pw = WID[kind]; lines.append((nm, kind, route2(pts, hw + pw)))
+import os
+if os.environ.get('FIXED') and rome.STREETS2D:   # the streets are fixed now (the city was laid out along them): resample, do not re-route
+    for (nm, kind, pts) in rome.STREETS2D:
+        P_ = np.array(pts, float); seg = []
+        for a, b in zip(P_[:-1], P_[1:]):
+            n = max(2, int(np.linalg.norm(b - a) / 0.05)); seg += [tuple(a + (b - a) * t) for t in np.linspace(0, 1, n)][(1 if seg else 0):]
+        lines.append((nm, kind, np.array(seg)))
+else:
+    for (nm, kind, pts) in STREETS:
+        hw, pw = WID[kind]; lines.append((nm, kind, route2(pts, hw + pw)))
 bD = cv2.dilate(house.astype(np.uint8), np.ones((3, 3), np.uint8))
 def hit(x, z):
     c, r = int((x - CX + HALF) / (2 * HALF) * NH), int((z - CZ + HALF) / (2 * HALF) * NH)
@@ -162,6 +178,8 @@ t2 = np.clip(n2 - 0.55, 0, 1)[..., None] * 1.6; col = col * (1 - t2) + grassC * 
 earth = np.zeros((N, N), np.float32)
 for (x, z, rx, rz, yaw) in ((1.0, -1.5, 9.0, 6.5, 0.3), (-9.5, 6.0, 4.5, 4.0, 0.0), (-11.8, 11.5, 2.0, 4.0, 0.0), (6.5, 3.5, 5.0, 4.0, 0.4), (-3.4, 12.0, 6.8, 3.0, -0.83)):
     c_, s_ = math.cos(yaw), math.sin(yaw); u = ((X - x) * c_ - (Zc - z) * s_) / rx; v = ((X - x) * s_ + (Zc - z) * c_) / rz; earth = np.maximum(earth, np.clip((1.0 - np.hypot(u, v)) * 4 + (n2 - 0.5) * 1.2, 0, 1))
+houseN = cv2.resize(house.astype(np.uint8), (N, N), interpolation=cv2.INTER_NEAREST); yard = cv2.GaussianBlur(cv2.dilate(houseN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(0.9 * S), int(0.9 * S)))).astype(np.float32), (0, 0), 0.25 * S)
+earth = np.maximum(earth, np.clip(yard * 1.3 + (n2 - 0.5) * 0.5, 0, 1) * np.where(htN < 0.35, 1.0, 0.75))
 earthC = hexc('#c4ab7e') * (0.92 + 0.16 * n3[..., None])
 col = col * (1 - earth[..., None] * 0.9) + earthC * earth[..., None] * 0.9
 # hills: their slopes are a warmer, drier green
@@ -200,8 +218,15 @@ EN = {'Sacra Via': 'the Sacred Way', 'Via Labicana': 'the road east to Labici', 
 signs = []
 for (nm, kind, pl) in lines:
     if nm not in EN: continue
-    k = len(pl) // 2; a_, b_ = pl[max(k - 3, 0)], pl[min(k + 3, len(pl) - 1)]; d_ = np.array(b_) - np.array(a_); d_ /= (np.linalg.norm(d_) + 1e-9); nx, nz = -d_[1], d_[0]
-    hw = WID[kind][0] + WID[kind][1] + 0.12; p_ = (pl[k][0] + nx * hw, pl[k][1] + nz * hw)
+    hw = WID[kind][0] + WID[kind][1] + 0.12; mid = len(pl) // 2; cand = sorted(range(4, len(pl) - 4), key=lambda q: abs(q - mid)); p_ = None
+    def clear_at(x, z): return all(not hit(x + ox, z + oz) for ox in (-0.18, 0, 0.18) for oz in (-0.18, 0, 0.18)) and not water[int(P(x, z)[1]) % N, int(P(x, z)[0]) % N]
+    for k in cand[::3]:
+        a_, b_ = pl[max(k - 3, 0)], pl[min(k + 3, len(pl) - 1)]; d_ = np.array(b_) - np.array(a_); d_ /= (np.linalg.norm(d_) + 1e-9); nx, nz = -d_[1], d_[0]
+        for sg in (1, -1):
+            q_ = (pl[k][0] + nx * hw * sg, pl[k][1] + nz * hw * sg)
+            if clear_at(*q_): p_ = q_; break
+        if p_: break
+    if not p_: continue
     signs.append(dict(p=[round(float(p_[0]), 2), round(float(p_[1]), 2)], to=[round(float(pl[k][0]), 2), round(float(pl[k][1]), 2)], la=nm.upper().replace('U', 'V'), en=EN[nm], street=True))
 json.dump(signs, open('/home/claude/roman/assets/web3d/street-signs.json', 'w'), ensure_ascii=False)
 json.dump([dict(name=nm, kind=kind, pts=[[round(float(x), 2), round(float(z), 2)] for (x, z) in pl[::6]]) for (nm, kind, pl) in lines], open('/home/claude/roman/assets/web3d/streets.json', 'w'))

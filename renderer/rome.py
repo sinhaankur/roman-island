@@ -153,6 +153,7 @@ ROADS = [
 ]
 import json as _json, os as _os
 _SJ = '/home/claude/roman/assets/web3d/streets.json'
+STORY_SPOTS = [tuple(p) for p in _json.load(open('/home/claude/roman/assets/web3d/story-spots.json'))] if _os.path.exists('/home/claude/roman/assets/web3d/story-spots.json') else []
 STREETS2D = [(q['name'], q['kind'], [tuple(p) for p in q['pts']]) for q in _json.load(open(_SJ))] if _os.path.exists(_SJ) else []
 BRIDGES = [((-13.6, 2.4), (-14.5, 2.9)), ((-15.5, 3.8), (-16.6, 4.4)), ((-13.4, 7.4), (-15.8, 7.7)), ((-13.6, 11.5), (-15.9, 11.4))]
 
@@ -251,7 +252,7 @@ def landmarks(sc, res):
     for (nm, kind, pts) in STREETS2D:
         w_ = {'via': 0.95, 'vicus': 0.72, 'semita': 0.4}[kind]
         for a, b in zip(pts[:-1], pts[1:]): res.rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, w_, math.hypot(b[0] - a[0], b[1] - a[1]) + 0.2, math.atan2(b[0] - a[0], b[1] - a[1]), 0.05)
-    for road in ROADS:
+    for road in ([] if STREETS2D else ROADS):
         for a, b in zip(road[:-1], road[1:]): res.rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.75, math.hypot(b[0] - a[0], b[1] - a[1]) + 0.4, math.atan2(b[0] - a[0], b[1] - a[1]), 0.05)
     res.rect(0, 0, 8.8, 3.5, 0, 0.0)
     for (a, b, *_r) in RAMPS: res.rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1.2, math.hypot(b[0] - a[0], b[1] - a[1]) + 1.0, math.atan2(b[0] - a[0], b[1] - a[1]), 0.1)
@@ -271,8 +272,8 @@ def zone(x, z, h):
 
 def fill(sc, res, seed=7):
     rnd = np.random.default_rng(seed); placed = []; n = 0
-    for gx in np.arange(CX - R, CX + R, 1.3):
-        for gz in np.arange(CZ - R, CZ + R, 1.18):
+    for gx in np.arange(CX - R, CX + R, 1.1):
+        for gz in np.arange(CZ - R, CZ + R, 1.0):
             x, z = gx + rnd.normal(0, 0.18), gz + rnd.normal(0, 0.18)
             if math.hypot(x - CX, z - CZ) > R - 1.0 or river_d(x, z) < TW + 0.8: continue
             if (x - ISLE_T[0]) ** 2 + (z - ISLE_T[1]) ** 2 < 6: continue
@@ -301,14 +302,16 @@ def fill(sc, res, seed=7):
                 continue
             if zn == 'trans' and r < 0.35: tree_here(); continue
             if zn == 'hill' and r < 0.3: tree_here(); continue
-            yaw = 0.2 + (rnd.integers(0, 4) * math.pi / 2) + rnd.normal(0, 0.03)
+            sd_, sdist = street_dir(x, z) if STREETS2D else (None, 99)
+            yaw = (math.atan2(sd_[0], sd_[1]) + rnd.integers(0, 4) * math.pi / 2 + rnd.normal(0, 0.02)) if sd_ else 0.2 + (rnd.integers(0, 4) * math.pi / 2)
+            if zn == 'town' and STREETS2D and r < 0.22: tree_here(); continue      # gardens and courtyards behind the street fronts
             opts = []
             if zn == 'town': opts = [('ins', 1.2 + rnd.random() * 0.5, 1.0 + rnd.random() * 0.3, int(rnd.integers(2, 5))), ('ins', 1.0, 0.9, int(rnd.integers(2, 4))), ('dom', 1.5, 1.2, 0), ('ins', 0.8, 0.8, 2)]
             else: opts = [('vil', 1.8, 2.8, 0), ('dom', 1.6 + rnd.random() * 0.3, 1.3, 0), ('dom', 1.3, 1.1, 0), ('ins', 0.9, 0.85, 2)]
             if zn == 'town' and r < 0.25: opts = [opts[2]] + opts
             if zn == 'town' and r > 0.85: opts = [('vil', 1.7, 2.7, 0)] + opts
             for (kind, w, d, fl) in opts:
-                if not res.free(x, z, w, d, yaw, 0.1): continue
+                if not res.free(x, z, w, d, yaw, 0.04): continue
                 ok = all(hill_h(x + sx * w / 2, z + sz * d / 2, 0.3) == h for sx in (-1, 1) for sz in (-1, 1))
                 if not ok: continue
                 res.rect(x, z, w, d, yaw, 0.2); n += 1
@@ -321,12 +324,58 @@ def fill(sc, res, seed=7):
                 if r < 0.4: tree_here()
     return placed
 
+# ------------------------------------------------------------------ street-first city: houses line the streets and face them
+HALFW = {'via': 0.47, 'vicus': 0.35, 'semita': 0.2}
+def street_frontage(sc, res, seed=11):
+    rnd = np.random.default_rng(seed); n = 1000; placed = []
+    for (nm, kind, pts) in STREETS2D:
+        if kind == 'semita': continue
+        P_ = np.array(pts, float); seg = np.hypot(*(P_[1:] - P_[:-1]).T); cum = np.concatenate([[0], np.cumsum(seg)]); tot = cum[-1]
+        at = lambda d: (np.interp(d, cum, P_[:, 0]), np.interp(d, cum, P_[:, 1]))
+        for side in (1, -1):
+            d0 = 0.35 + rnd.random() * 0.3
+            while d0 < tot - 0.6:
+                x_, z_ = at(d0 + 0.6); zn = zone(x_, z_, hill_h(x_, z_, 0.3))
+                if zn not in ('town', 'hill') and not (zn == 'campus' and kind == 'via'): d0 += 0.5; continue
+                if kind == 'via' and zn in ('town', 'campus'): kd, w, dd, fl = ('ins', 0.95 + rnd.random() * 0.6, 0.9 + rnd.random() * 0.35, int(rnd.integers(2, 5)))
+                elif zn == 'hill' and rnd.random() < 0.55: kd, w, dd, fl = ('dom', 1.35 + rnd.random() * 0.3, 1.15, 0)
+                else: kd, w, dd, fl = ('ins', 0.8 + rnd.random() * 0.5, 0.8 + rnd.random() * 0.3, int(rnd.integers(2, 4)))
+                a_, b_ = np.array(at(d0)), np.array(at(d0 + w)); u = b_ - a_; L = np.linalg.norm(u)
+                if L < w * 0.93: d0 += 0.3; continue            # too sharp a bend for a straight house front
+                u /= L; nrm = np.array((-u[1], u[0])) * side; off = HALFW[kind] + 0.2 + dd / 2
+                c_ = (a_ + b_) / 2 + nrm * off; yaw = math.atan2(-nrm[0], -nrm[1])
+                h = hill_h(c_[0], c_[1], 0.3)
+                ok = h is not None and river_d(c_[0], c_[1]) > TW + 0.9 and res.free(c_[0], c_[1], w, dd, yaw, 0.0)
+                if ok: ok = all(hill_h(c_[0] + sx * w / 2 * math.cos(yaw) + sz * dd / 2 * math.sin(yaw), c_[1] - sx * w / 2 * math.sin(yaw) + sz * dd / 2 * math.cos(yaw), 0.3) == h for sx in (-1, 1) for sz in (-1, 1))
+                if not ok: d0 += 0.25; continue
+                res.rect(c_[0], c_[1], w, dd, yaw, 0.05); n += 1
+                with sc.at((c_[0], h, c_[1]), yaw=yaw):
+                    if kd == 'ins': insula(sc, w, dd, fl, seed=n)
+                    else: domus(sc, w, dd, seed=n)
+                placed.append((c_[0], c_[1])); d0 += w + 0.05 + rnd.random() * 0.12
+                if rnd.random() < 0.07: d0 += 0.5                   # now and then a gap: an alley into the block
+    return placed
+
+def street_dir(x, z):
+    best, bd = None, 1e9
+    for (nm, kind, pts) in STREETS2D:
+        for a, b in zip(pts[:-1], pts[1:]):
+            vx, vz = b[0] - a[0], b[1] - a[1]; t = max(0.0, min(1.0, ((x - a[0]) * vx + (z - a[1]) * vz) / (vx * vx + vz * vz + 1e-9))); d = math.hypot(x - a[0] - vx * t, z - a[1] - vz * t)
+            if d < bd: bd, best = d, (vx, vz)
+    return best, bd
+
 BOUNDS = (CX - R - 2, -3.2, CZ - R - 2, CX + R + 2, 7.5, CZ + R + 2)
 def build_base(water=True, houses=True):
     sc = Scene(); sc.bounds = BOUNDS; res = Res()
     terrain(sc, water)
     landmarks(sc, res)
-    if houses: fill(sc, res)
+    for (x, z) in STORY_SPOTS: res.rect(x, z, 0.9, 0.9, 0, 0.0)
+    # keep the old walking routes from the Forum to every hub, spot and the way home clear of new houses
+    _cp = '/home/claude/roman/assets/web3d/corridors.json'
+    if _os.path.exists(_cp):
+        for pl in _json.load(open(_cp)):
+            for a, b in zip(pl[:-1], pl[1:]): res.rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0.75, math.hypot(b[0] - a[0], b[1] - a[1]) + 0.3, math.atan2(b[0] - a[0], b[1] - a[1]), 0.0)
+    if houses: street_frontage(sc, res); fill(sc, res)
     return sc, res
 
 # ------------------------------------------------------------------ overlays: buildings added later, with their years

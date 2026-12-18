@@ -35,7 +35,7 @@ for k in range(5):  # five facings, mirrored in the game for the other three: fr
     JOBS.append(('luc', 200, yk, [(f'lucius.d{k}.s', lambda sc: person(sc, LUC)), (f'lucius.d{k}.l', lambda sc: person(sc, LAMP))] +
                  [(f'lucius.d{k}.w{i}', (lambda i=i: (lambda sc: person(sc, dict(LUC, pose='walk', phase=i / 6 * 2 * math.pi))))()) for i in range(6)] +
                  [(f'lucius.d{k}.lw{i}', (lambda i=i: (lambda sc: person(sc, dict(LAMP, pose='walk', phase=i / 6 * 2 * math.pi))))()) for i in range(6)]))
-    JOBS.append(('dog', 200, yk, [(f'dog.d{k}.s', lambda sc: dog(sc))] + [(f'dog.d{k}.w{i}', (lambda i=i: (lambda sc: dog(sc, phase=i / 4 * 2 * math.pi)))()) for i in range(4)]))
+    JOBS.append(('dog', 200, yk, [(f'dog.d{k}.s', lambda sc: dog(sc)), (f'dog.d{k}.sa', lambda sc: dog(sc, wag=1.0)), (f'dog.d{k}.sb', lambda sc: dog(sc, wag=-1.0))] + [(f'dog.d{k}.w{i}', (lambda i=i: (lambda sc: dog(sc, phase=i / 4 * 2 * math.pi, wag=math.sin(i / 4 * 4 * math.pi + 0.6))))()) for i in range(4)]))
 JOBS.append(('luc', 200, 0.55, [('lucius.stand', lambda sc: person(sc, LUC)), ('lucius.talk', lambda sc: person(sc, dict(LUC, pose='talk')))]))
 FOLK = {
  'togaA': dict(dress='toga', mantle='#c9a45a', hair='#3a2a20', style='short', skin='#e0b18c'),

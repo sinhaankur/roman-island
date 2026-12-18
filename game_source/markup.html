@@ -16,14 +16,16 @@
 <p class="w-notice" style="max-width: 320px">The clay city could not load in this view. Open the board again, or check your connection.</p>
 </div>
 
-<div style="position: absolute; inset: 0; display: {{ titleDisp }}; flex-direction: column; align-items: center; justify-content: space-between; padding: max(28px, env(safe-area-inset-top)) 20px max(30px, env(safe-area-inset-bottom)); pointer-events: none">
-<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
-<span class="ro-title">DOMVS</span>
-<span style="font-family: var(--font-hand); font-size: 24px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,250,243,0.8)">Lucius' home, 55 BCE. Every story starts here.</span>
+<div class="ro-cover" style="display: {{ titleDisp }}">
+<span class="ro-cover__cloud" style="left: -8%; top: 30%; width: 46%; height: 34px"></span><span class="ro-cover__cloud" style="right: -10%; top: 44%; width: 40%; height: 28px"></span><span class="ro-cover__cloud" style="left: 12%; top: 74%; width: 30%; height: 22px"></span>
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center">
+<span class="ro-title ro-title--cover">ROMA</span>
+<span class="ro-cover__sub">Walk with the thinkers of Rome</span>
 </div>
-<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto">
-<button class="ro-begin" type="button" onClick="{{ beginHome }}">Begin at home</button>
-<button class="ro-begin ro-pick ro-pick--b" type="button" onClick="{{ beginPlanet }}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle><ellipse cx="12" cy="12" rx="4" ry="9" fill="none" stroke="currentColor" stroke-width="1.6"></ellipse><path d="M3.5 9h17M3.5 15h17" stroke="currentColor" stroke-width="1.6"></path></svg>Fly over the Roman world</button>
+<img class="ro-cover__planet" src="/_blob/d36e6ae698ff9eb116990324926fd4bf" alt="A tiny clay planet with a Roman town, farms and roads">
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px">
+<button class="ro-begin ro-begin--cover" type="button" onClick="{{ beginHome }}">BEGIN</button>
+<span class="ro-cover__foot">753 BCE to 529 CE · one boy, one dog, eight schools of thought</span>
 </div>
 </div>
 
@@ -35,16 +37,19 @@
 </div>
 <div class="ro-rail" style="pointer-events: auto">
 <button class="ro-ic" type="button" onClick="{{ openTabella }}" aria-label="Your stories" title="Your stories">✉<span class="ro-ic__badge" style="display: {{ badgeDisp }}">{{ nDone }}</span><span class="ro-ic__dot" style="display: {{ carryDot }}"></span></button>
-<button class="ro-ic" type="button" onClick="{{ toggleSound }}" aria-pressed="{{ soundOn }}" aria-label="{{ soundLabel }}" title="{{ soundLabel }}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"></path><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display: {{ soundOff }}"></path></svg></button>
+<button class="ro-ic" type="button" onClick="{{ cxOpen }}" aria-label="Codex: eras, schools and thinkers" title="Codex: eras, schools and thinkers"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><path d="M6 18a2 2 0 0 1 2-2h10M10 8h5M10 11h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
+<button class="ro-ic" type="button" onClick="{{ toggleOver }}" aria-pressed="{{ overOn }}" aria-label="{{ overLabel }}" title="{{ overLabel }}">{{ overIcon }}</button>
+<button class="ro-ic" type="button" onClick="{{ toggleMore }}" aria-expanded="{{ moreOn }}" aria-label="More controls: sound, weather, night, zoom, help" title="More controls"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"></circle><circle cx="12" cy="12" r="2" fill="currentColor"></circle><circle cx="19" cy="12" r="2" fill="currentColor"></circle></svg></button>
+<div style="display: {{ moreDisp }}">
+<button class="ro-ic" type="button" onClick="{{ openSnd }}" aria-pressed="{{ soundOn }}" aria-label="Sound and music" title="Sound and music"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"></path><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="display: {{ soundOff }}"></path></svg></button>
 <button class="ro-ic" type="button" onClick="{{ toggleNight }}" aria-label="{{ nightLabel }}" title="{{ nightLabel }}">{{ nightIcon }}</button>
 <button class="ro-ic" type="button" onClick="{{ openWx }}" aria-label="Weather" title="Weather"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17.5h10.2a3.8 3.8 0 0 0 .4-7.6A5.6 5.6 0 0 0 6.8 11a3.3 3.3 0 0 0 .2 6.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><path d="M9 20.5l-.8 1.6M13 20.5l-.8 1.6M17 20.5l-.8 1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button>
 <button class="ro-ic" type="button" onClick="{{ toggleView }}" aria-label="{{ viewLabel }}" title="{{ viewLabel }}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="display: {{ globeDisp }}"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"></circle><ellipse cx="12" cy="12" rx="4" ry="9" fill="none" stroke="currentColor" stroke-width="1.6"></ellipse><path d="M3.5 9h17M3.5 15h17" stroke="currentColor" stroke-width="1.6"></path></svg><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="display: {{ boxDisp }}"><path d="M12 3l9 5-9 5-9-5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><path d="M3 8v5l9 5 9-5V8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg></button>
-<button class="ro-ic" type="button" onClick="{{ toggleOver }}" aria-pressed="{{ overOn }}" aria-label="{{ overLabel }}" title="{{ overLabel }}">{{ overIcon }}</button>
 <button class="ro-ic" type="button" onClick="{{ zoomIn }}" aria-label="Zoom in" title="Zoom in"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"></path></svg></button>
 <button class="ro-ic" type="button" onClick="{{ zoomOut }}" aria-label="Zoom out" title="Zoom out"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"></path></svg></button>
-<button class="ro-ic" type="button" onClick="{{ cxOpen }}" aria-label="Codex: eras, schools and thinkers" title="Codex: eras, schools and thinkers"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h10a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path><path d="M6 18a2 2 0 0 1 2-2h10M10 8h5M10 11h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
 <button class="ro-ic" type="button" onClick="{{ goHome }}" aria-label="Home to Lucius' house" title="Home to Lucius' house" style="display: {{ homeDisp }}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6M6 9.5V19h12V9.5M10 19v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></path></svg></button>
 <button class="ro-ic" type="button" onClick="{{ openHelp }}" aria-label="How to play" title="How to play">?</button>
+</div>
 </div>
 </div>
 
@@ -76,6 +81,7 @@
 <span class="ro-dlg__next" style="display: {{ dlgNextDisp }}" aria-hidden="true">→</span>
 </button>
 <div style="display: {{ stampDisp }}; justify-content: center"><span class="w-stamp">{{ stampText }}</span></div>
+<div class="ro-ask" style="display: {{ askDisp }}"><input class="ro-ask__in" type="text" ref="{{ setAskIn }}" maxlength="120" placeholder="Or type your own question" aria-label="Type your own question"><button class="w-btn w-btn--primary ro-ask__go" type="button" onClick="{{ askSubmit }}">Ask</button></div>
 <div class="ro-dlg__choices" style="display: {{ dlgChoicesDisp }}">
 <sc-for list="{{ dlgChoices }}" as="c" hint-placeholder-count="3"><button class="{{ c.cls }}" type="button" onClick="{{ c.go }}">{{ c.t }}</button></sc-for>
 </div>
@@ -139,6 +145,20 @@
 <div class="ro-cx__top"><button class="ro-cx__back" type="button" onClick="{{ cxBack }}" aria-label="Back" style="display: {{ cxBackDisp }}">‹</button><div class="ro-cx__ti"><span class="w-overline">{{ cxCrumb }}</span><span class="ro-cx__title">{{ cxTitle }}</span></div><button class="w-close w-close--sm" type="button" onClick="{{ closeSheet }}" aria-label="Close">×</button></div>
 <p class="ro-cx__intro" style="display: {{ cxIntroDisp }}">{{ cxIntro }}</p>
 <div class="ro-cx__list"><sc-for list="{{ cxRows }}" as="r" hint-placeholder-count="6"><sc-if value="{{ r.isH }}" hint-placeholder-val="{{ false }}"><span class="ro-cx__h">{{ r.h }}</span></sc-if><sc-if value="{{ r.isBtn }}" hint-placeholder-val="{{ true }}"><button type="button" class="ro-cx__row" onClick="{{ r.go }}"><span class="ro-cx__dot" style="background: {{ r.col }}"></span><span class="ro-cx__tx"><b>{{ r.t }}</b><span>{{ r.sub }}</span></span><span class="ro-cx__meta">{{ r.meta }}</span></button></sc-if><sc-if value="{{ r.isLink }}" hint-placeholder-val="{{ false }}"><a class="ro-cx__row ro-cx__row--link" href="{{ r.href }}" onClick="{{ r.go }}"><span class="ro-cx__dot" style="background: {{ r.col }}"></span><span class="ro-cx__tx"><b>{{ r.t }}</b><span>{{ r.sub }}</span></span><span class="ro-cx__meta">{{ r.meta }}</span></a></sc-if><sc-if value="{{ r.isText }}" hint-placeholder-val="{{ false }}"><p class="ro-cx__p"><b>{{ r.t }}</b> {{ r.sub }}</p></sc-if></sc-for></div>
+</section>
+
+<section class="w-sheet ro-sheet" role="dialog" aria-label="Sound and music" style="display: {{ sndDisp }}">
+<div class="w-sheet__head"><span>Musica · sound</span><button class="w-close w-close--sm" type="button" onClick="{{ closeSheet }}" aria-label="Close">×</button></div>
+<button class="w-btn w-btn--lg" type="button" onClick="{{ toggleSound }}" aria-pressed="{{ soundOn }}">{{ sndPower }}</button>
+<span class="w-overline">Music</span>
+<div class="ro-meet ro-meet--row"><sc-for list="{{ musList }}" as="b" hint-placeholder-count="4"><button type="button" class="{{ b.cls }}" onClick="{{ b.go }}"><b>{{ b.t }}</b></button></sc-for></div>
+<span class="w-overline">The music, by the age you are in</span>
+<div class="ro-meet ro-meet--row"><sc-for list="{{ styleList }}" as="b" hint-placeholder-count="3"><button type="button" class="{{ b.cls }}" onClick="{{ b.go }}"><b>{{ b.t }}</b><span>{{ b.w }}</span></button></sc-for></div>
+<span class="w-overline">City sounds: crowds, water, wind, birds</span>
+<div class="ro-meet ro-meet--row"><sc-for list="{{ ambList }}" as="b" hint-placeholder-count="4"><button type="button" class="{{ b.cls }}" onClick="{{ b.go }}"><b>{{ b.t }}</b></button></sc-for></div>
+<span class="w-overline">Effects: taps, chimes, thunder</span>
+<div class="ro-meet ro-meet--row"><sc-for list="{{ fxList }}" as="b" hint-placeholder-count="4"><button type="button" class="{{ b.cls }}" onClick="{{ b.go }}"><b>{{ b.t }}</b></button></sc-for></div>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft)">The tune changes with the age: a plain old mode under the kings, brighter in the years of peace, darker as the empire ends. It slows down at night and goes quiet while people talk.</p>
 </section>
 
 <section class="w-sheet ro-sheet" role="dialog" aria-label="Weather" style="display: {{ wxDisp }}">

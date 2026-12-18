@@ -79,8 +79,10 @@ open(SRC + 'roma/data_domus.js', 'w', encoding='utf-8').write(data)
 script = data + js
 assert '</script' not in script
 mk = open(SRC + 'roma/markup.html', encoding='utf-8').read()
-i = mk.index('<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto">'); j = mk.index('</div>\n</div>', i) + len('</div>\n</div>')
-mk = mk[:i] + '<button class="ro-begin" type="button" onClick="{{ beginDiorama }}" style="pointer-events: auto">Begin</button>' + mk[j:]
+_tb = '<div style="display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: auto">'
+if _tb in mk:  # the old two-button title; the cover title has one button already
+    i = mk.index(_tb); j = mk.index('</div>\n</div>', i) + len('</div>\n</div>')
+    mk = mk[:i] + '<button class="ro-begin" type="button" onClick="{{ beginDiorama }}" style="pointer-events: auto">Begin</button>' + mk[j:]
 mk = mk.replace('<span class="ro-title">ROMA</span>\n<span style="font-family: var(--font-hand); font-size: 24px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,250,243,0.8)">Seven hundred years of ideas, and someone has to carry the letters.</span>',
                 '<span class="ro-title" style="font-size: clamp(44px, 12vw, 76px)">DOMVS</span>\n<span style="font-family: var(--font-hand); font-size: 24px; color: var(--ink); text-shadow: 0 1px 0 rgba(255,250,243,0.8)">Lucius’ home, 55 BCE. Every story starts here.</span>')
 mk = mk.replace('<span class="ro-title" style="font-size: 54px">ROMA</span>', '<span class="ro-title" style="font-size: 54px">DOMVS</span>').replace('Building Rome', 'Building the house')

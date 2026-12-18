@@ -100,8 +100,44 @@ def held(sc, attr, hpos):
     elif attr == 'cup':
         with sc.group(k=0.006): sc.cyl((x, y + 0.03, z + 0.03), 0.032, 0.03, '#b06a42', rr=0.01); sc.cyl((x, y + 0.055, z + 0.03), 0.026, 0.006, '#5a2a2a', op=2, k=0.004)
 
+class _Fig:
+    """Redraws a figure built on the old short, big-headed chart with other proportions: x and z scaled by kx, y remapped piece by piece."""
+    def __init__(self, sc, kx, knots): self.sc, self.kx, self.kn = sc, kx, knots  # knots: (y in, y out), ascending
+    def _seg(self, y):
+        kn = self.kn
+        for i in range(len(kn) - 1):
+            if y < kn[i + 1][0] or i == len(kn) - 2:
+                (a0, b0), (a1, b1) = kn[i], kn[i + 1]; k = (b1 - b0) / (a1 - a0); return k, b0 - a0 * k
+    def Y(self, y): k, b = self._seg(y); return k * y + b
+    def P(self, p): return (p[0] * self.kx, self.Y(p[1]), p[2] * self.kx)
+    def _kw(self, kw):
+        if kw.get('k') is not None: kw['k'] = kw['k'] * self.kx
+        if kw.get('clip') is not None:
+            n, d = kw['clip']; k, b = self._seg(d / n[1]) if abs(n[1]) > 1e-6 else (1.0, 0.0)
+            kw['clip'] = ((n[0] / self.kx, n[1] / k, n[2] / self.kx), d + n[1] * b / k)
+        return kw
+    def _span(self, y, h): lo, hi = self.Y(y - h), self.Y(y + h); return (lo + hi) / 2, (hi - lo) / 2
+    def at(self, pos=(0, 0, 0), **kw): return self.sc.at((pos[0] * self.kx, pos[1], pos[2] * self.kx), **kw)
+    def group(self, k=0.0): return self.sc.group(k * self.kx)
+    def sphere(self, c, r, col, **kw): self.sc.sphere(self.P(c), r * self.kx, col, **self._kw(kw))
+    def ell(self, c, radii, col, **kw): cy, ry = self._span(c[1], radii[1]); self.sc.ell((c[0] * self.kx, cy, c[2] * self.kx), (radii[0] * self.kx, ry, radii[2] * self.kx), col, **self._kw(kw))
+    def cone(self, a, b, r1, r2, col, **kw): self.sc.cone(self.P(a), self.P(b), r1 * self.kx, r2 * self.kx, col, **self._kw(kw))
+    def box(self, c, half, col, rr=0.02, **kw): cy, hy = self._span(c[1], half[1]); self.sc.box((c[0] * self.kx, cy, c[2] * self.kx), (half[0] * self.kx, hy, half[2] * self.kx), col, rr=rr * self.kx, **self._kw(kw))
+    def torus(self, c, Rr, r, col, **kw): self.sc.torus(self.P(c), Rr * self.kx, r * self.kx, col, **self._kw(kw))
+    def cyl(self, c, r, h, col, rr=0.01, **kw): cy, hy = self._span(c[1], h); self.sc.cyl((c[0] * self.kx, cy, c[2] * self.kx), r * self.kx, hy, col, rr=rr * self.kx, **self._kw(kw))
+    def ccone(self, a, b, ra, rb, col, rr=0.02, **kw): self.sc.ccone(self.P(a), self.P(b), ra * self.kx, rb * self.kx, col, rr=rr * self.kx, **self._kw(kw))
+
+# grown-up proportions: about six heads tall, long in the leg, a neck, a head a little over half the old size
+BODY_KX, BODY_KN = 0.72, [(0.0, 0.0), (0.08, 0.08), (0.36, 0.486), (0.64, 0.786)]
+HEAD_S, HEAD_Y = 0.58, 0.454
+def _body(sc): return _Fig(sc, BODY_KX, BODY_KN)
+def _headspace(sc): return _Fig(sc, HEAD_S, [(0.0, HEAD_Y), (1.0, HEAD_Y + HEAD_S)])
+def _neck(sc, skin):
+    with sc.group(k=0.008): sc.cone((0, 0.765, 0.0), (0, 0.85, 0.006), 0.036, 0.031, skin, kind=4)
+
 def person(sc, p):
     """A clay figure 1.0 tall facing +z. p: dress (himation|toga|tunic|dress), colours, hair, beard, attr, pose, phase."""
+    raw = sc; sc = _body(raw)
     dress, skin = p.get('dress', 'himation'), p['skin']
     base = p.get('chiton', '#eee3cc'); mantle = p.get('mantle', '#7c8fa8')
     if dress == 'toga': base, mantle = p.get('tunic', mixhex(p.get('mantle', '#d0c0a0'), '#efe4cf', 0.55)), p.get('toga', '#f3ecdc')
@@ -113,7 +149,7 @@ def person(sc, p):
     with sc.at((0, bob, 0)):
         # legs and sandals
         for sx in (-1, 1):
-            fz = 0.075 + (0.1 * math.sin(ph) * sx if pose == 'walk' else 0); fy = (0.035 * max(0.0, math.cos(ph) * sx) if pose == 'walk' else 0) - bob
+            fz = 0.075 + (0.15 * math.sin(ph) * sx if pose == 'walk' else 0); fy = (0.035 * max(0.0, math.cos(ph) * sx) if pose == 'walk' else 0) - bob
             with sc.group(k=0.02):
                 if not long: sc.cone((sx * 0.066, 0.36, 0), (sx * 0.068, 0.06 + fy, fz - 0.04), 0.05, 0.04, skin, kind=4)
                 else: sc.cone((sx * 0.066, 0.2, 0), (sx * 0.068, 0.06 + fy, fz - 0.04), 0.045, 0.04, skin, kind=4)
@@ -183,7 +219,7 @@ def person(sc, p):
         sleeve = {'himation': base, 'toga': base, 'tunic': base, 'dress': base}[dress]
         lcol_u, lcol_f = (mantle, mantle) if dress in ('himation', 'toga') else ((p.get('palla', '#c98f74'), skin) if dress == 'dress' else (sleeve, skin))
         if pose == 'walk':
-            sw = 0.09 * math.sin(ph)
+            sw = 0.13 * math.sin(ph)
             arm(1, (0.2, 0.42, 0.02 - sw * 0.5), (0.2, 0.3, 0.05 - sw), lcol_u, lcol_f)
             hand = arm(-1, (-0.21, 0.44, 0.08), (-0.2, 0.47, 0.25), sleeve, skin) if attr == 'lamp' else arm(-1, (-0.2, 0.42, 0.02 + sw * 0.5), (-0.2, 0.3, 0.05 + sw), sleeve, skin)
         else:
@@ -193,12 +229,12 @@ def person(sc, p):
             elif pose == 'talk': hand = arm(-1, (-0.21, 0.44, 0.07), (-0.19, 0.57, 0.18), sleeve, skin)
             else: hand = arm(-1, (-0.205, 0.42, 0.05), (-0.17, 0.38, 0.16), sleeve, skin)
         if attr == 'staff':
-            with sc.group(): sc.cone((hand[0], 0.0, hand[2]), (hand[0], 1.02, hand[2]), 0.017, 0.015, WOOD)
+            with raw.group(): hx, _, hz = sc.P(hand); raw.cone((hx, 0.0, hz), (hx, 1.06, hz), 0.014, 0.012, WOOD)
         elif attr and not (pose == 'talk' and attr in ('jar',)):
-            held(sc, attr, hand if pose != 'talk' else (0.21, 0.3, 0.14))
-        head(sc, p)
+            held(raw, attr, sc.P(hand if pose != 'talk' else (0.21, 0.3, 0.14)))
+        _neck(raw, skin); head(_headspace(raw), p)
 
-def dog(sc, sleeping=False, phase=0.0):
+def dog(sc, sleeping=False, phase=0.0, wag=0.0):
     fur, dark, light = '#9a6a42', '#6a4428', '#c49a6c'
     if sleeping:
         with sc.group(k=0.05):
@@ -217,7 +253,7 @@ def dog(sc, sleeping=False, phase=0.0):
         for sx in (-1, 1): sc.sphere((sx * 0.04, 0.395, 0.268), 0.014, EYE, kind=2)
     with sc.group(k=0.01):
         for sx in (-1, 1): sc.ell((sx * 0.078, 0.37, 0.17), (0.026, 0.07, 0.04), dark, roll=sx * 0.35)
-    with sc.group(k=0.02): _path(sc, [(0, 0.28, -0.17), (0, 0.38, -0.25), (0.02, 0.44, -0.22)], (0.024, 0.016), fur)
+    with sc.group(k=0.02): _path(sc, [(0, 0.28, -0.17), (wag * 0.05, 0.38, -0.25), (0.02 + wag * 0.11, 0.45 - abs(wag) * 0.02, -0.22)], (0.024, 0.016), fur)
     with sc.group(): sc.torus((0, 0.31, 0.15), 0.068, 0.014, '#b8322a', pitch=0.9)
 
 def olive(sc, seed=0, h=1.0):
@@ -326,10 +362,11 @@ def legionary(sc, p):
     """A legionary of the 1st and 2nd centuries: strip armour, curved rectangular shield, pilum; crest across the helmet for a centurion."""
     skin, ph = p.get('skin', '#d6a078'), p.get('phase', 0.0)
     iron, brass, red = '#8e959b', '#c49a4a', p.get('tunic', '#a8352c'); shield = p.get('shield', '#a8352c')
+    raw = sc; sc = _body(raw)
     bob = 0.012 * abs(math.cos(ph))
     with sc.at((0, bob, 0)):
         for sx in (-1, 1):
-            fz = 0.06 + 0.1 * math.sin(ph) * sx; fy = 0.035 * max(0.0, math.cos(ph) * sx) - bob
+            fz = 0.06 + 0.14 * math.sin(ph) * sx; fy = 0.035 * max(0.0, math.cos(ph) * sx) - bob
             with sc.group(k=0.02): sc.cone((sx * 0.066, 0.34, 0), (sx * 0.068, 0.06 + fy, fz - 0.04), 0.05, 0.04, skin, kind=4)
             with sc.group(k=0.01):
                 sc.box((sx * 0.068, 0.03 + fy, fz), (0.048, 0.03, 0.074), SANDAL, rr=0.026)
@@ -358,8 +395,8 @@ def legionary(sc, p):
             sc.box((0.26, 0.4, 0.16), (0.05, 0.25, 0.15), shield, rr=0.0, op=2, k=0.004, yaw=0.25)
         with sc.group(): sc.sphere((0.29, 0.4, 0.17), 0.04, brass, kind=1)
         with sc.group(k=0.004):
-            sc.cone((hand[0], 0.05, hand[2] + 0.02), (hand[0], 0.85, hand[2] + 0.02), 0.012, 0.011, WOOD); sc.cone((hand[0], 0.85, hand[2] + 0.02), (hand[0], 1.12, hand[2] + 0.02), 0.007, 0.004, '#9aa0a6', kind=1)
-        p2 = dict(p); p2.update(style='short', beard=0, skin=skin); head(sc, p2)
+            hx, _, hz = sc.P((hand[0], 0, hand[2] + 0.02)); raw.cone((hx, 0.05, hz), (hx, 0.92, hz), 0.010, 0.009, WOOD); raw.cone((hx, 0.92, hz), (hx, 1.2, hz), 0.006, 0.0035, '#9aa0a6', kind=1)
+        p2 = dict(p); p2.update(style='short', beard=0, skin=skin); _neck(raw, skin); sc = _headspace(raw); head(sc, p2)
         with sc.group(k=0.012):
             hy = 0.79
             sc.ell((0, hy + 0.03, -0.01), (0.162, 0.15, 0.162), iron, kind=1, clip=((0, -1, 0.3), -(hy + 0.01)))
